@@ -46,7 +46,7 @@ class GenericClassTest {
         val genericType = GenericType.of(String::class.java)
 
         assertThatThrownBy { genericType.containedType }
-            .isInstanceOf(IllegalAccessError::class.java)
+            .isInstanceOf(IllegalStateException::class.java)
             .hasMessage("GenericClass String has no contained type")
     }
 

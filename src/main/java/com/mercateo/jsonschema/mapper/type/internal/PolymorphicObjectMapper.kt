@@ -49,14 +49,12 @@ class PolymorphicObjectMapper(
             set<ObjectNode>("enum", enum)
         }
 
-        subtypeSchema.get("properties").apply {
-            if (this is ObjectNode) {
-                set<ObjectNode>("@type", type)
-            }
-        }
-
         // create @type field as enumeration in the specific sub-schema
         // and allow only the corresponding value
+        val properties = subtypeSchema.get("properties")
+        if (properties is ObjectNode) {
+            properties.set<ObjectNode>("@type", type)
+        }
         return subtypeSchema
     }
 }

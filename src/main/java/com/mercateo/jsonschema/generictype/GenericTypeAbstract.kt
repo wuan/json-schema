@@ -58,7 +58,7 @@ internal abstract class GenericTypeAbstract<out T, out U : Type>(
     }
 
     override fun hashCode(): Int {
-        return Objects.hash(type, type)
+        return Objects.hash(rawType, type)
     }
 }
 

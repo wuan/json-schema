@@ -50,12 +50,12 @@ Generates the following result:
 
 ```
 class Foo {
-    String bar;
-    Baz baz;
+    public String bar;
+    public Baz baz;
 }
 
 class Baz {
-    String qux;
+    public String qux;
 }
 ```
 
@@ -78,14 +78,14 @@ The part of the property which is represented by its type is contained in a `Pro
 
 ```
 class Foo {
-    String bar;
-    
+    public String bar;
+
     @JsonUnwrapped
-    Baz baz;
+    public Baz baz;
 }
 
 class Baz {
-    String qux;
+    public String qux;
 }
 ```
 
@@ -104,4 +104,4 @@ Benchmarks.createRepeatedSchema  thrpt   10  1818545.697 ± 38533.578  ops/s
 Benchmarks.createSchema          thrpt   10   260946.251 ± 15201.070  ops/s
 ```
 
-`createSchema` creates `SchemaGenerator` and schema for each iteration, `createdRepeatedSchema` uses caching in the `SchemaGenerator` for schema creation
+`createSchema` creates `SchemaGenerator` and schema for each iteration, `createRepeatedSchema` reuses a `SchemaGenerator`, which caches the generated property tree per root type and property checker
