@@ -1,6 +1,7 @@
 package com.mercateo.jsonschema.property.mapper
 
 import com.mercateo.jsonschema.SchemaContext
+import com.mercateo.jsonschema.generictype.GenericType
 import com.mercateo.jsonschema.property.Property
 import com.mercateo.jsonschema.property.PropertyDescriptor
 import com.mercateo.jsonschema.property.PropertyType
@@ -8,11 +9,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 class ReferencedPropertyMapper : PropertyMapper {
 
-    private val knownRootElements: ConcurrentHashMap<String, Property<*, *>> = ConcurrentHashMap()
+    private val knownRootElements: ConcurrentHashMap<GenericType<*>, Property<*, *>> = ConcurrentHashMap()
 
     override fun <S, T> from(property: Property<S, T>, schemaContext: SchemaContext): Property<S, T> {
         @Suppress("UNCHECKED_CAST")
-        return knownRootElements.computeIfAbsent(property.genericType.name) {
+        return knownRootElements.computeIfAbsent(property.genericType) {
             addPathAndReference(
                 property,
                 "#",

@@ -34,8 +34,6 @@ class BasicPropertyBuilder(
 
     private val annotationMapBuilder: AnnotationMapBuilder = AnnotationMapBuilder()
 
-    private val knownDescriptors: MutablePropertyDescriptorMap = MutablePropertyDescriptorMap()
-
     override fun <T> from(genericType: GenericType<T>): Property<Void, T> {
         return from(
             ROOT_NAME, genericType, mutableMapOf(),
@@ -51,10 +49,7 @@ class BasicPropertyBuilder(
         nestedTypes: Set<GenericType<*>>
     ): Property<S, T> {
         val addedDescriptors = MutablePropertyDescriptorMap()
-        val property = from(name, genericType, annotations, valueAccessor, addedDescriptors, nestedTypes)
-        knownDescriptors.putAll(addedDescriptors)
-
-        return property
+        return from(name, genericType, annotations, valueAccessor, addedDescriptors, nestedTypes)
     }
 
     private fun <S, T> from(
@@ -76,22 +71,18 @@ class BasicPropertyBuilder(
         addedDescriptors: MutablePropertyDescriptorMap,
         nestedTypes: Set<GenericType<*>>
     ): PropertyDescriptor<T> {
-        if (knownDescriptors.containsKey(genericType)) {
-            return knownDescriptors[genericType]
+        return if (addedDescriptors.containsKey(genericType)) {
+            addedDescriptors[genericType]
         } else {
-            return if (addedDescriptors.containsKey(genericType)) {
-                addedDescriptors[genericType]
+            if (!nestedTypes.contains(genericType)) {
+                createPropertyDescriptor(genericType, addedDescriptors, nestedTypes)
             } else {
-                if (!nestedTypes.contains(genericType)) {
-                    createPropertyDescriptor(genericType, addedDescriptors, nestedTypes)
-                } else {
-                    val propertyType = PropertyTypeMapper.of(genericType)
-                    val annotations = genericType.rawType.annotations.toList()
-                    PropertyDescriptor(
-                        propertyType, genericType, PropertyDescriptor.Variant.Reference,
-                        annotationMapBuilder.createMap(annotations)
-                    )
-                }
+                val propertyType = PropertyTypeMapper.of(genericType)
+                val annotations = genericType.rawType.annotations.toList()
+                PropertyDescriptor(
+                    propertyType, genericType, PropertyDescriptor.Variant.Reference,
+                    annotationMapBuilder.createMap(annotations)
+                )
             }
         }
     }
@@ -128,11 +119,27 @@ class BasicPropertyBuilder(
                 )
             }
 
+            PropertyType.MAP -> {
+                val containedType = genericType.containedType as GenericType<Any>
+                PropertyDescriptor.Variant.Properties<T>(
+                    listOf(
+                        from(
+                            "",
+                            containedType,
+                            mutableMapOf(),
+                            { null },
+                            addedDescriptors,
+                            nestedTypes
+                        )
+                    )
+                )
+            }
+
             else -> PropertyDescriptor.Variant.Primitive
         }
 
         val annotations =
-            genericType.rawType.annotations.filter { !it.annotationClass.qualifiedName!!.startsWith("kotlin.") }
+            genericType.rawType.annotations.filter { it.annotationClass.qualifiedName?.startsWith("kotlin.") != true }
         val propertyDescriptor =
             PropertyDescriptor(propertyType, genericType, variant, annotationMapBuilder.createMap(annotations))
         addedDescriptors.put(genericType, propertyDescriptor)
@@ -166,8 +173,10 @@ class BasicPropertyBuilder(
                 val name = it.name
                 val type = it.type
                 val annotations =
-                    genericType.rawType.annotations.filter { !it.annotationClass.qualifiedName!!.startsWith("kotlin.") }
-                val valueAccessor: (T) -> Any? = { throw IllegalStateException("should not happen!") }
+                    genericType.rawType.annotations.filter { it.annotationClass.qualifiedName?.startsWith("kotlin.") != true }
+                val valueAccessor: (T) -> Any? = { instance ->
+                    if (type.rawType.isInstance(instance)) instance else null
+                }
                 from(
                     name,
                     type,
@@ -193,6 +202,11 @@ class BasicPropertyBuilder(
                 }
                 .sortedBy { it.name }
                 .asIterable()
+        }.let { rawProperties ->
+            // duplicate names (e.g. a field and a getter collected by different collectors)
+            // are deduplicated keeping the last occurrence, matching the previous
+            // last-wins behavior when properties were written to the schema node
+            rawProperties.reversed().distinctBy { it.name }.reversed()
         }.map { mapProperty(it, addedDescriptors, nestedTypes) }
     }
 

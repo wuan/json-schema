@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [ 'kotlin' ]
+        language: [ 'java-kotlin' ]
 
     steps:
     - name: Checkout repository

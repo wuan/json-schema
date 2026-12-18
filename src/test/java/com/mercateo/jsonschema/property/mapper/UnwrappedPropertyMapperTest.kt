@@ -43,14 +43,20 @@ class UnwrappedPropertyMapperTest {
     }
 
     @Test
-    fun cachesIntermediateProperties() {
+    fun unwrapsEquivalentlyForDifferentRootTypes() {
         val firstUnwrappedPropertyHolder = propertyBuilder.from(WrappedPropertyHolder1::class.java)
         val secondUnwrappedPropertyHolder = propertyBuilder.from(WrappedPropertyHolder2::class.java)
 
         val firstUnwrappedProperty = firstUnwrappedPropertyHolder.children.first()
-        val secondUnwrappedProperty = firstUnwrappedPropertyHolder.children.first()
+        val secondUnwrappedProperty = secondUnwrappedPropertyHolder.children.first()
 
-        assertThat(firstUnwrappedProperty).isSameAs(secondUnwrappedProperty)
+        // intermediate descriptors are built per call (they depend on the construction
+        // context), but unwrapping different roots must yield equivalent structures
+        assertThat(firstUnwrappedProperty.name).isEqualTo(secondUnwrappedProperty.name)
+        assertThat(firstUnwrappedProperty.children.map { it.name })
+            .isEqualTo(secondUnwrappedProperty.children.map { it.name })
+        assertThat(firstUnwrappedProperty.children.map { it.propertyType })
+            .isEqualTo(secondUnwrappedProperty.children.map { it.propertyType })
     }
 
     @Test

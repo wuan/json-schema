@@ -60,7 +60,6 @@ class SchemaGenerator(
 
         val propertyMappers: MutableList<PropertyMapper> = mutableListOf()
 
-        PropertyBuilderWrapper(propertyBuilder)
         if (unwrapAnnotations.isNotEmpty()) {
             propertyMappers.add(UnwrappedPropertyMapper(*unwrapAnnotations.toTypedArray()))
         }

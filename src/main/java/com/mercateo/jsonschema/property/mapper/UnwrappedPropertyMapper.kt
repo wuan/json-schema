@@ -17,8 +17,6 @@ class UnwrappedPropertyMapper
     private val unwrappedProperties: ConcurrentHashMap<GenericType<*>, Property<*, *>> =
         ConcurrentHashMap<GenericType<*>, Property<*, *>>()
 
-    private val unwrappedPropertyDescriptors = MutablePropertyDescriptorMap()
-
     override fun <S, T> from(property: Property<S, T>, schemaContext: SchemaContext): Property<S, T> {
         @Suppress("UNCHECKED_CAST")
         return unwrappedProperties.computeIfAbsent(property.genericType) { unwrap(property) } as Property<S, T>
@@ -26,9 +24,7 @@ class UnwrappedPropertyMapper
 
     private fun <S, T> unwrap(property: Property<S, T>): Property<S, T> {
         val addedUnwrappedPropertyDescriptors = MutablePropertyDescriptorMap()
-        val unwrappedProperty = unwrap(property, addedUnwrappedPropertyDescriptors)
-        unwrappedPropertyDescriptors.putAll(addedUnwrappedPropertyDescriptors)
-        return unwrappedProperty
+        return unwrap(property, addedUnwrappedPropertyDescriptors)
     }
 
     private fun <S, T> unwrap(
@@ -38,14 +34,10 @@ class UnwrappedPropertyMapper
         val genericType = property.genericType
 
         val propertyDescriptor =
-            if (unwrappedPropertyDescriptors.containsKey(genericType)) {
-                unwrappedPropertyDescriptors[genericType]
+            if (addedUnwrappedProperties.containsKey(genericType)) {
+                addedUnwrappedProperties[genericType]
             } else {
-                if (addedUnwrappedProperties.containsKey(genericType)) {
-                    addedUnwrappedProperties[genericType]
-                } else {
-                    createDescriptor(property, addedUnwrappedProperties)
-                }
+                createDescriptor(property, addedUnwrappedProperties)
             }
         return Property(property.name, propertyDescriptor, property.valueAccessor, property.annotations)
     }

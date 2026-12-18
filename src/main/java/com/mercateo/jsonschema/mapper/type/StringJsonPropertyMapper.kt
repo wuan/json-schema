@@ -20,11 +20,11 @@ internal class StringJsonPropertyMapper(nodeFactory: JsonNodeFactory) : JsonProp
             if (enum) {
                 { value -> TextNode((value as Enum<*>).name) }
             } else {
-                { value -> TextNode(value as String) }
+                { value -> TextNode(value.toString()) }
             }
 
         val propertyNodeBuilder = primitiveJsonPropertyBuilder
-            .forProperty(property as ObjectContext<String>)
+            .forProperty(property as ObjectContext<Any>)
             .withType("string")
             .withDefaultAndAllowedValues(nodeCreator)
 

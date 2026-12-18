@@ -166,12 +166,20 @@ class BasicPropertyBuilderTest {
 
     @Test
     @Throws(Exception::class)
-    fun returnsIdentialTypeDescriptorsForSameType() {
+    fun returnsEquivalentTypeDescriptorsForSameType() {
         val property1 = propertyBuilder.from(PropertyHolder::class.java)
         val property2 = propertyBuilder.from(PropertyHolder::class.java)
 
         assertThat(property1).isNotSameAs(property2)
-        assertThat(property1.propertyDescriptor).isSameAs(property2.propertyDescriptor)
+        // descriptors are built per call because their content depends on the
+        // construction context (nested types); repeated calls must still yield
+        // structurally equivalent trees
+        assertThat(property1.propertyDescriptor.propertyType)
+            .isEqualTo(property2.propertyDescriptor.propertyType)
+        assertThat(property1.children.map { it.name })
+            .isEqualTo(property2.children.map { it.name })
+        assertThat(property1.children.map { it.propertyType })
+            .isEqualTo(property2.children.map { it.propertyType })
     }
 
     @Test
