@@ -21,6 +21,7 @@ class MethodCollector(
             .filter { !it.overridesObject }
             .filter { it.parameterCount == 0 }
             .filter { !Modifier.isStatic(it.modifiers) }
+            .filter { !Modifier.isPrivate(it.modifiers) }
             .map { mapRawDataProperty(method = it, genericType = genericType) }
     }
 
@@ -35,16 +36,19 @@ class MethodCollector(
 
     private fun getPropertyName(method: Method): String {
         val methodName = method.name
-        if (methodName.startsWith("get") && Character.isUpperCase(methodName[3])) {
+        if (methodName.startsWith("get") && methodName.length > 3 && Character.isUpperCase(methodName[3])) {
             return Character.toLowerCase(methodName[3]) + methodName.substring(4)
         }
-        if (methodName.startsWith("is") && Character.isUpperCase(methodName[2])) {
+        if (methodName.startsWith("is") && methodName.length > 2 && Character.isUpperCase(methodName[2])) {
             return Character.toLowerCase(methodName[2]) + methodName.substring(3)
         }
         return methodName
     }
 
     private fun <S> valueAccessor(method: Method, instance: S): Any? {
+        if (instance != null && !method.canAccess(instance)) {
+            method.isAccessible = true
+        }
         return method.invoke(instance)
     }
 
@@ -90,18 +94,6 @@ class MethodCollector(
 }
 
 private val Method.overridesObject: Boolean
-    get() {
-        var clazz: Class<*>? = this.declaringClass
-
-        while (clazz != null) {
-            val overridesMethod = clazz.declaredMethods.filter { it.name == this.name }
-                .any { Arrays.equals(it.parameterTypes, this.parameterTypes) }
-
-            if (overridesMethod && clazz == Object::class.java) {
-                return true
-            }
-            clazz = clazz.superclass
-        }
-        return false
+    get() = Object::class.java.declaredMethods.any {
+        it.name == this.name && Arrays.equals(it.parameterTypes, this.parameterTypes)
     }
-

@@ -10,12 +10,18 @@ object PropertyTypeMapper {
 
     private val TYPE_MAP: Map<Class<out Any?>, PropertyType> = mapOf(
         Pair(String::class.java, PropertyType.STRING),
+        Pair(Char::class.java, PropertyType.STRING),
+        Pair(java.lang.Character::class.java, PropertyType.STRING),
         Pair(Boolean::class.java, PropertyType.BOOLEAN),
         Pair(java.lang.Boolean::class.java, PropertyType.BOOLEAN),
         Pair(Int::class.java, PropertyType.INTEGER),
         Pair(java.lang.Integer::class.java, PropertyType.INTEGER),
         Pair(Long::class.java, PropertyType.INTEGER),
         Pair(java.lang.Long::class.java, PropertyType.INTEGER),
+        Pair(Short::class.java, PropertyType.INTEGER),
+        Pair(java.lang.Short::class.java, PropertyType.INTEGER),
+        Pair(Byte::class.java, PropertyType.INTEGER),
+        Pair(java.lang.Byte::class.java, PropertyType.INTEGER),
         Pair(Float::class.java, PropertyType.NUMBER),
         Pair(java.lang.Float::class.java, PropertyType.NUMBER),
         Pair(Double::class.java, PropertyType.NUMBER),
@@ -36,6 +42,10 @@ object PropertyTypeMapper {
         val clazz: Class<out Any?> = type.rawType
         if (Enum::class.java.isAssignableFrom(clazz)) {
             return PropertyType.STRING
+        }
+
+        if (Map::class.java.isAssignableFrom(clazz)) {
+            return PropertyType.MAP
         }
 
         if (TYPE_MAP.containsKey(clazz)) {

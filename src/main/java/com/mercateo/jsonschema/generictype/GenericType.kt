@@ -60,6 +60,22 @@ interface GenericType<out T> {
                 is GenericArrayType -> {
                     return GenericArray(type, requireNonNull<Class<T>>(rawType))
                 }
+
+                is WildcardType -> {
+                    val upperBound = type.upperBounds.firstOrNull()
+                        ?: throw IllegalStateException("unhandled type $type")
+                    return of(upperBound, rawType)
+                }
+
+                is TypeVariable<*> -> {
+                    val bound = type.bounds.firstOrNull()
+                    return if (bound == null || bound == Any::class.java) {
+                        @Suppress("UNCHECKED_CAST")
+                        GenericClass(Any::class.java as Class<T>)
+                    } else {
+                        of(bound, rawType)
+                    }
+                }
             }
             run { throw IllegalStateException("unhandled type $type") }
         }
